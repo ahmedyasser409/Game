@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متابعة الصلوات الخمس</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 90%;
+            max-width: 400px;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #0f766e;
+            margin-bottom: 5px;
+        }
+
+        .date-display {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .prayer-list {
+            list-style: none;
+        }
+
+        .prayer-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 12px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .prayer-item:hover {
+            background-color: #f1f5f9;
+        }
+
+        .prayer-item.completed {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+        }
+
+        .prayer-item.completed label {
+            color: #065f46;
+            text-decoration: line-through;
+        }
+
+        .prayer-item label {
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .prayer-item input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            accent-color: #0f766e;
+            cursor: pointer;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>الصلوات الخمس</h1>
+        <div class="date-display" id="todayDate"></div>
+    </div>
+
+    <ul class="prayer-list">
+        <li class="prayer-item" onclick="toggleCheckbox('fajr')">
+            <label for="fajr">الفجر</label>
+            <input type="checkbox" id="fajr" onclick="event.stopPropagation(); saveState()">
+        </li>
+        <li class="prayer-item" onclick="toggleCheckbox('dhuhr')">
+            <label for="dhuhr">الظهر</label>
+            <input type="checkbox" id="dhuhr" onclick="event.stopPropagation(); saveState()">
+        </li>
+        <li class="prayer-item" onclick="toggleCheckbox('asr')">
+            <label for="asr">العصر</label>
+            <input type="checkbox" id="asr" onclick="event.stopPropagation(); saveState()">
+        </li>
+        <li class="prayer-item" onclick="toggleCheckbox('maghrib')">
+            <label for="maghrib">المغرب</label>
+            <input type="checkbox" id="maghrib" onclick="event.stopPropagation(); saveState()">
+        </li>
+        <li class="prayer-item" onclick="toggleCheckbox('isha')">
+            <label for="isha">العشاء</label>
+            <input type="checkbox" id="isha" onclick="event.stopPropagation(); saveState()">
+        </li>
+    </ul>
+
+    <div class="footer-note">
+        يتم إعادة ضبط القائمة تلقائياً بعد الساعة 12:00 منتصف الليل
+    </div>
+</div>
+
+<script>
+    const prayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+    // الحصول على تاريخ اليوم بصيغة ثابتة (YYYY-MM-DD) حسب التوقيت المحلي للجهاز
+    function getTodayString() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    // عرض التاريخ بالعربي في أعلى البطاقة
+    function displayArabicDate() {
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('todayDate').textContent = new Date().toLocaleDateString('ar-EG', options);
+    }
+
+    // تحديث شكل الصف عند التحديد
+    function updateUI() {
+        prayers.forEach(id => {
+            const checkbox = document.getElementById(id);
+            const parentLi = checkbox.closest('.prayer-item');
+            if (checkbox.checked) {
+                parentLi.classList.add('completed');
+            } else {
+                parentLi.classList.remove('completed');
+            }
+        });
+    }
+
+    // السماح بالضغط على المستطيل بالكامل وليس المربع الصغير فقط
+    function toggleCheckbox(id) {
+        const checkbox = document.getElementById(id);
+        checkbox.checked = !checkbox.checked;
+        saveState();
+    }
+
+    // حفظ الحالة في ذاكرة المتصفح مع تاريخ اليوم
+    function saveState() {
+        const state = {};
+        prayers.forEach(id => {
+            state[id] = document.getElementById(id).checked;
+        });
+        localStorage.setItem('prayerTrackerData', JSON.stringify({
+            date: getTodayString(),
+            prayers: state
+        }));
+        updateUI();
+    }
+
+    // تحميل الحالة أو مسحها إذا جاء يوم جديد بعد 12 منتصف الليل
+    function loadOrResetState() {
+        const today = getTodayString();
+        const savedData = JSON.parse(localStorage.getItem('prayerTrackerData'));
+
+        if (savedData && savedData.date === today) {
+            // نفس اليوم: استرجاع علامات الصح المحفوظة
+            prayers.forEach(id => {
+                document.getElementById(id).checked = savedData.prayers[id] || false;
+            });
+        } else {
+            // يوم جديد (بعد الساعة 12): مسح كل العلامات وحفظ التاريخ الجديد
+            prayers.forEach(id => {
+                document.getElementById(id).checked = false;
+            });
+            saveState();
+        }
+        updateUI();
+        displayArabicDate();
+    }
+
+    // تشغيل الفحص عند فتح الصفحة
+    loadOrResetState();
+
+    // فحص مستمر كل 30 ثانية في حال بقيت الصفحة مفتوحة أثناء مرور الساعة 12 ليلاً
+    setInterval(() => {
+        const savedData = JSON.parse(localStorage.getItem('prayerTrackerData'));
+        if (savedData && savedData.date !== getTodayString()) {
+            loadOrResetState();
+        }
+    }, 30000);
+</script>
+
+</body>
+</html>
